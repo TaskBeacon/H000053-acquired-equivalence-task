@@ -1,0 +1,21 @@
+id: H000053
+slug: acquired-equivalence-task
+title: Acquired Equivalence Task
+acquisition: behavior
+variant: html
+cognitive_domain:
+  - learning
+  - memory
+  - reasoning
+maturity: draft
+version:
+  release_tag: v0.1.0-dev
+contracts:
+  taps: v0.2.0
+evidence:
+  - references/alignment-matrix.md
+  - references/validation-checklist.md
+maintainer: []
+runtime:
+  profile: web
+short_description: Browser companion for acquired equivalence, preserving face-fish choices, staged training, transfer probes, feedback, and summary scoring.
