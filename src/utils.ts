@@ -1,3 +1,4 @@
+import {PythonRandom} from "psyflow-web";
 export type AeTrialSpec = {
   stage_id: string;
   condition_id: string;
@@ -30,7 +31,6 @@ export type AeBlockPlan = {
   required_consecutive_correct: number | null;
 };
 
-const PAIR_ORDER = ["A1_X1", "B1_Y1", "A2_X1", "B2_Y1", "A1_X2", "B1_Y2", "A2_X2", "B2_Y2"];
 
 function asRecord(value: unknown): Record<string, string> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, string> : {};
@@ -51,22 +51,6 @@ function stageTemplates(settings: Record<string, unknown>) {
   const stage3 = [...stage2, pair("A1_X2", "A1", "X2", "Y2"), pair("B1_Y2", "B1", "Y2", "X2")];
   const transfer = [...stage3, pair("A2_X2", "A2", "X2", "Y2", "transfer_probe"), pair("B2_Y2", "B2", "Y2", "X2", "transfer_probe")];
   return { stage1_training: stage1, stage2_training: stage2, stage3_training: stage3, transfer_test: transfer };
-}
-
-function shuffle<T>(items: T[], seed: number): T[] {
-  let value = seed >>> 0;
-  const random = () => {
-    value = (value + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(value ^ (value >>> 15), 1 | value);
-    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const out = [...items];
-  for (let idx = out.length - 1; idx > 0; idx -= 1) {
-    const swap = Math.floor(random() * (idx + 1));
-    [out[idx], out[swap]] = [out[swap], out[idx]];
-  }
-  return out;
 }
 
 function expand(stageId: string, blockKind: "training" | "test", blockIdx: number, blockLabel: string, templates: Array<Record<string, string>>, seed: number): AeTrialSpec[] {
@@ -96,11 +80,13 @@ function expand(stageId: string, blockKind: "training" | "test", blockIdx: numbe
       });
     }
   }
-  return shuffle(trials, seed + blockIdx * 1009).map((trial, idx) => ({ ...trial, trial_index_in_block: idx + 1 }));
+  const initial = ((seed + 1) * 1000003 + (blockIdx + 1) * 10009 + 1009 + 97 + 91 * 31) >>> 0;
+  return new PythonRandom(initial).shuffle(trials).map((trial, idx) => ({ ...trial, trial_index_in_block: idx + 1 }));
 }
 
 export function buildSessionPlan(settings: Record<string, unknown>): AeBlockPlan[] {
   const seed = Number(settings.overall_seed ?? 53053);
+  if (settings.left_key !== "z" || settings.right_key !== "m") throw Error("Z/M labels and triggers required");
   const requirements = asRecord(settings.stage_required_consecutive_correct);
   const templates = stageTemplates(settings);
   const specs = [
@@ -141,21 +127,11 @@ export function summarizeTrials(rows: Array<Record<string, unknown>>): Record<st
   };
 }
 
-export function summarizeStage(rows: Array<Record<string, unknown>>, required: number): Record<string, unknown> {
-  const pairCounts: Record<string, { correct: number; total: number }> = {};
-  for (const row of rows) {
-    const pairId = String(row.pair_id ?? "");
-    if (!pairCounts[pairId]) pairCounts[pairId] = { correct: 0, total: 0 };
-    pairCounts[pairId].total += 1;
-    if (boolValue(row.response_correct)) pairCounts[pairId].correct += 1;
-  }
-  const lines = PAIR_ORDER.filter((pairId) => pairCounts[pairId]).map((pairId) => `${pairId}: ${((pairCounts[pairId].correct / pairCounts[pairId].total) * 100).toFixed(0)}%`).join("   ");
-  const allCorrect = rows.length > 0 && rows.every((row) => boolValue(row.response_correct));
-  return {
-    ...summarizeTrials(rows),
-    current_streak: allCorrect ? rows.length : 0,
-    required_consecutive_correct: required,
-    pair_accuracy_lines: lines || "No pair data.",
-    repeat_message: allCorrect && rows.length >= required ? "Criterion reached. Continue to the next stage." : "Criterion not met in this web run; continue to the next stage."
-  };
+export function shuffledAttempt(block: AeBlockPlan, attempt: number, seed: number): AeBlockPlan {
+  const blockId = block.block_id + (block.block_kind === "training" ? "_attempt_" + attempt : "");
+  const rng = new PythonRandom(((seed + 1) * 1000003 + (block.block_idx + 1) * 10009 + (attempt + 1) * 97) >>> 0);
+  const trials = rng.shuffle([...block.trials]).map((spec, idx) => ({
+    ...spec, block_id: blockId, block_attempt: attempt, trial_index_in_block: idx + 1
+  }));
+  return {...block, block_id: blockId, trials};
 }

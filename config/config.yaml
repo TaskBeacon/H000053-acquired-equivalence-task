@@ -64,6 +64,10 @@ task:
     stage1_training: 8
     stage2_training: 8
     stage3_training: 12
+  progress_messages:
+    passed: "Target reached. Continue to the next stage."
+    repeat: "Keep practicing this stage."
+    capped: "Practice limit reached. Continue to the next stage."
   block_repeat_limit: 8
   seed_mode: same_across_sub
   overall_seed: 53053
@@ -80,7 +84,10 @@ task:
 
 # === Timing =================================================================
 timing:
-  post_delay_ms: 1
+  fixation_duration_s: 0.4
+  response_window_s: 3.0
+  feedback_duration_s: 0.8
+  iti_duration_s: 0.4
 
 
 # === Stimuli ================================================================
@@ -91,7 +98,6 @@ stimuli:
       Acquired Equivalence Task
 
       You will learn which fish goes with each face.
-      Some faces belong to the same hidden groups, so learning one face can help with another face from the same group.
       Use Z for the left fish and M for the right fish.
       Training stages give feedback after every choice.
       The final transfer test has no feedback.
@@ -109,7 +115,8 @@ stimuli:
       {block_label}
 
       This block has {trial_count} trials.
-      You need {required_consecutive_correct} consecutive correct responses to move on.
+      Aim for {required_consecutive_correct} correct responses in a row.
+      Progress is checked after each block.
 
       Press SPACE to start.
     font: Arial
@@ -181,8 +188,6 @@ stimuli:
 
       Current streak: {current_streak}/{required_consecutive_correct}
       Block accuracy: {accuracy_pct}
-      Pair accuracy:
-      {pair_accuracy_lines}
 
       {repeat_message}
 
@@ -211,73 +216,73 @@ stimuli:
 
   face_A1:
     type: image
-    image: ../assets/face_A1.png
+    image: ./assets/face_A1.png
     size: [220, 220]
     pos: [0, 140]
 
   face_A2:
     type: image
-    image: ../assets/face_A2.png
+    image: ./assets/face_A2.png
     size: [220, 220]
     pos: [0, 140]
 
   face_B1:
     type: image
-    image: ../assets/face_B1.png
+    image: ./assets/face_B1.png
     size: [220, 220]
     pos: [0, 140]
 
   face_B2:
     type: image
-    image: ../assets/face_B2.png
+    image: ./assets/face_B2.png
     size: [220, 220]
     pos: [0, 140]
 
   fish_X1_left:
     type: image
-    image: ../assets/fish_X1.png
+    image: ./assets/fish_X1.png
     size: [220, 220]
     pos: [-270, -120]
 
   fish_X1_right:
     type: image
-    image: ../assets/fish_X1.png
+    image: ./assets/fish_X1.png
     size: [220, 220]
     pos: [270, -120]
 
   fish_X2_left:
     type: image
-    image: ../assets/fish_X2.png
+    image: ./assets/fish_X2.png
     size: [220, 220]
     pos: [-270, -120]
 
   fish_X2_right:
     type: image
-    image: ../assets/fish_X2.png
+    image: ./assets/fish_X2.png
     size: [220, 220]
     pos: [270, -120]
 
   fish_Y1_left:
     type: image
-    image: ../assets/fish_Y1.png
+    image: ./assets/fish_Y1.png
     size: [220, 220]
     pos: [-270, -120]
 
   fish_Y1_right:
     type: image
-    image: ../assets/fish_Y1.png
+    image: ./assets/fish_Y1.png
     size: [220, 220]
     pos: [270, -120]
 
   fish_Y2_left:
     type: image
-    image: ../assets/fish_Y2.png
+    image: ./assets/fish_Y2.png
     size: [220, 220]
     pos: [-270, -120]
 
   fish_Y2_right:
     type: image
-    image: ../assets/fish_Y2.png
+    image: ./assets/fish_Y2.png
     size: [220, 220]
     pos: [270, -120]
 
